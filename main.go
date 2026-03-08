@@ -4,17 +4,29 @@ import (
 	"bufio"
 	"fmt"
 	"os"
+
+	"github.com/EugenePismenniy/pokedexcli/internal/pokeapi"
 )
+
+type commandConfig struct {
+	nextLocationAreasURL     *string
+	previousLocationAreasURL *string
+}
 
 type cliCommand struct {
 	name        string
 	description string
-	callback    func() error
+	callback    func(config *commandConfig) error
 }
 
 func main() {
 
 	commandMap := getCommands()
+
+	config := commandConfig{
+		nextLocationAreasURL:     nil,
+		previousLocationAreasURL: nil,
+	}
 
 	scanner := bufio.NewScanner(os.Stdin)
 
@@ -30,7 +42,7 @@ func main() {
 
 		command, exists := commandMap[cmd]
 		if exists {
-			command.callback()
+			command.callback(&config)
 		} else {
 			fmt.Println("Unknown command")
 		}
@@ -39,13 +51,46 @@ func main() {
 
 }
 
-func commandExit() error {
+func commandMap(config *commandConfig) error {
+
+	locationAreas, err := pokeapi.GetPokeLocationAreas(config.nextLocationAreasURL)
+	if err != nil {
+		return err
+	}
+
+	config.previousLocationAreasURL = locationAreas.Previous
+	config.nextLocationAreasURL = locationAreas.Next
+
+	for _, res := range locationAreas.Results {
+		fmt.Println(res.Name)
+	}
+
+	return nil
+}
+
+func commandMapb(config *commandConfig) error {
+	locationAreas, err := pokeapi.GetPokeLocationAreas(config.previousLocationAreasURL)
+	if err != nil {
+		return err
+	}
+
+	config.previousLocationAreasURL = locationAreas.Previous
+	config.nextLocationAreasURL = locationAreas.Next
+
+	for _, res := range locationAreas.Results {
+		fmt.Println(res.Name)
+	}
+
+	return nil
+}
+
+func commandExit(config *commandConfig) error {
 	fmt.Println("Closing the Pokedex... Goodbye!")
 	os.Exit(0)
 	return nil
 }
 
-func commandHelp() error {
+func commandHelp(config *commandConfig) error {
 
 	fmt.Println("Welcome to the Pokedex!")
 	fmt.Println("Usage:")
@@ -69,6 +114,16 @@ func getCommands() map[string]cliCommand {
 			name:        "help",
 			description: "Displays a help message",
 			callback:    commandHelp,
+		},
+		"map": {
+			name:        "map",
+			description: "Displaying the next names of 20 location areas in the Pokemon world",
+			callback:    commandMap,
+		},
+		"mapb": {
+			name:        "mapb",
+			description: "Displaying the previous names of 20 location areas in the Pokemon world",
+			callback:    commandMapb,
 		},
 	}
 }
