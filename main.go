@@ -11,6 +11,7 @@ import (
 type commandConfig struct {
 	nextLocationAreasURL     *string
 	previousLocationAreasURL *string
+	pokeApiClient            pokeapi.PokeApiClient
 }
 
 type cliCommand struct {
@@ -26,6 +27,7 @@ func main() {
 	config := commandConfig{
 		nextLocationAreasURL:     nil,
 		previousLocationAreasURL: nil,
+		pokeApiClient:            pokeapi.NewPokeApiClient(),
 	}
 
 	scanner := bufio.NewScanner(os.Stdin)
@@ -53,7 +55,7 @@ func main() {
 
 func commandMap(config *commandConfig) error {
 
-	locationAreas, err := pokeapi.GetPokeLocationAreas(config.nextLocationAreasURL)
+	locationAreas, err := config.pokeApiClient.GetPokeLocationAreas(config.nextLocationAreasURL)
 	if err != nil {
 		return err
 	}
@@ -69,7 +71,7 @@ func commandMap(config *commandConfig) error {
 }
 
 func commandMapb(config *commandConfig) error {
-	locationAreas, err := pokeapi.GetPokeLocationAreas(config.previousLocationAreasURL)
+	locationAreas, err := config.pokeApiClient.GetPokeLocationAreas(config.previousLocationAreasURL)
 	if err != nil {
 		return err
 	}
