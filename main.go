@@ -3,6 +3,7 @@ package main
 import (
 	"bufio"
 	"fmt"
+	"math/rand"
 	"os"
 
 	"github.com/EugenePismenniy/pokedexcli/internal/pokeapi"
@@ -12,6 +13,7 @@ type commandConfig struct {
 	nextLocationAreasURL     *string
 	previousLocationAreasURL *string
 	pokeApiClient            pokeapi.PokeApiClient
+	pokemons                 map[string]pokeapi.Pokemon
 }
 
 type cliCommand struct {
@@ -28,6 +30,7 @@ func main() {
 		nextLocationAreasURL:     nil,
 		previousLocationAreasURL: nil,
 		pokeApiClient:            pokeapi.NewPokeApiClient(),
+		pokemons:                 map[string]pokeapi.Pokemon{},
 	}
 
 	scanner := bufio.NewScanner(os.Stdin)
@@ -53,9 +56,38 @@ func main() {
 		} else {
 			fmt.Println("Unknown command")
 		}
+	}
+}
 
+func commandCatch(config *commandConfig, commandArgs []string) error {
+
+	if len(commandArgs) == 0 {
+		return fmt.Errorf("The pokemon name is requered")
 	}
 
+	pokemonName := commandArgs[0]
+
+	fmt.Printf("Throwing a Pokeball at %s...\n", pokemonName)
+
+	if _, exists := config.pokemons[pokemonName]; exists {
+		fmt.Printf("%s was caught!\n", pokemonName)
+		return nil
+	}
+
+	pokemon, err := config.pokeApiClient.GetPokemon(pokemonName)
+	if err != nil {
+		return err
+	}
+
+	res := rand.Intn(int(float32(pokemon.BaseExperience) * float32(1.5)))
+	if res > pokemon.BaseExperience {
+		fmt.Printf("%s was caught!\n", pokemonName)
+		config.pokemons[pokemonName] = pokemon
+	} else {
+		fmt.Printf("%s escaped!\n", pokemonName)
+	}
+
+	return nil
 }
 
 func commandExplore(config *commandConfig, commandArgs []string) error {
@@ -159,6 +191,11 @@ func getCommands() map[string]cliCommand {
 			name:        "explore <area_name>",
 			description: "Displaying all pokemon on area",
 			callback:    commandExplore,
+		},
+		"catch": {
+			name:        "catch <pokemon_name>",
+			description: "Catching Pokemon",
+			callback:    commandCatch,
 		},
 	}
 }
