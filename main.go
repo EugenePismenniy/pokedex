@@ -17,7 +17,7 @@ type commandConfig struct {
 type cliCommand struct {
 	name        string
 	description string
-	callback    func(config *commandConfig) error
+	callback    func(config *commandConfig, commandArgs []string) error
 }
 
 func main() {
@@ -38,13 +38,18 @@ func main() {
 
 		scanner.Scan()
 
-		scanner.Text()
+		clArgs := cleanInput(scanner.Text())
+		if len(clArgs) == 0 {
+			fmt.Println("Unknown command")
+			continue
+		}
 
-		cmd := string(scanner.Text())
+		if command, exists := commandMap[clArgs[0]]; exists {
 
-		command, exists := commandMap[cmd]
-		if exists {
-			command.callback(&config)
+			if err := command.callback(&config, clArgs[1:]); err != nil {
+				fmt.Printf("Error: %v\n", err)
+			}
+
 		} else {
 			fmt.Println("Unknown command")
 		}
@@ -53,7 +58,30 @@ func main() {
 
 }
 
-func commandMap(config *commandConfig) error {
+func commandExplore(config *commandConfig, commandArgs []string) error {
+
+	if len(commandArgs) == 0 {
+		return fmt.Errorf("The area name is requered")
+	}
+
+	areaName := commandArgs[0]
+
+	fmt.Printf("Exploring %s...\n", areaName)
+
+	areaPokemonEncounters, err := config.pokeApiClient.GetAreaPokemonEncounters(areaName)
+	if err != nil {
+		return err
+	}
+
+	fmt.Println("Found Pokemon:")
+	for _, pokemonEncounter := range areaPokemonEncounters.PokemonEncounters {
+		fmt.Printf(" - %s\n", pokemonEncounter.Pokemon.Name)
+	}
+
+	return nil
+}
+
+func commandMap(config *commandConfig, commandArgs []string) error {
 
 	locationAreas, err := config.pokeApiClient.GetPokeLocationAreas(config.nextLocationAreasURL)
 	if err != nil {
@@ -70,7 +98,7 @@ func commandMap(config *commandConfig) error {
 	return nil
 }
 
-func commandMapb(config *commandConfig) error {
+func commandMapb(config *commandConfig, commandArgs []string) error {
 	locationAreas, err := config.pokeApiClient.GetPokeLocationAreas(config.previousLocationAreasURL)
 	if err != nil {
 		return err
@@ -86,13 +114,13 @@ func commandMapb(config *commandConfig) error {
 	return nil
 }
 
-func commandExit(config *commandConfig) error {
+func commandExit(config *commandConfig, commandArgs []string) error {
 	fmt.Println("Closing the Pokedex... Goodbye!")
 	os.Exit(0)
 	return nil
 }
 
-func commandHelp(config *commandConfig) error {
+func commandHelp(config *commandConfig, commandArgs []string) error {
 
 	fmt.Println("Welcome to the Pokedex!")
 	fmt.Println("Usage:")
@@ -126,6 +154,11 @@ func getCommands() map[string]cliCommand {
 			name:        "mapb",
 			description: "Displaying the previous names of 20 location areas in the Pokemon world",
 			callback:    commandMapb,
+		},
+		"explore": {
+			name:        "explore <area_name>",
+			description: "Displaying all pokemon on area",
+			callback:    commandExplore,
 		},
 	}
 }

@@ -24,6 +24,14 @@ type PokeApiClient struct {
 	cache pokecache.Cache
 }
 
+type AreaPokemonEncounters struct {
+	PokemonEncounters []struct {
+		Pokemon struct {
+			Name string `json:"name"`
+		} `json:"pokemon"`
+	} `json:"pokemon_encounters"`
+}
+
 func NewPokeApiClient() PokeApiClient {
 	return PokeApiClient{
 		cache: pokecache.NewCache(time.Second * 30),
@@ -72,4 +80,42 @@ func (client PokeApiClient) GetPokeLocationAreas(_url *string) (PokeLocationArea
 	}
 
 	return locationAreas, nil
+}
+
+func (client PokeApiClient) GetAreaPokemonEncounters(areaName string) (AreaPokemonEncounters, error) {
+
+	url := fmt.Sprintf("https://pokeapi.co/api/v2/location-area/%s", areaName)
+
+	areaPokemonEncounters := AreaPokemonEncounters{}
+
+	cachedData, ok := client.cache.Get(url)
+
+	if !ok {
+
+		res, err := http.Get(url)
+		if err != nil {
+			return areaPokemonEncounters, fmt.Errorf("Fail get area pokemons '%s': %v", url, err)
+		}
+
+		defer res.Body.Close()
+
+		if res.StatusCode > 299 {
+			return areaPokemonEncounters, fmt.Errorf("Fail get area pokemons '%s': bad status code %d", url, res.StatusCode)
+		}
+
+		data, err := io.ReadAll(res.Body)
+		if err != nil {
+			return areaPokemonEncounters, err
+		}
+
+		cachedData = data
+
+		client.cache.Add(url, data)
+	}
+
+	if err := json.Unmarshal(cachedData, &areaPokemonEncounters); err != nil {
+		return areaPokemonEncounters, err
+	}
+
+	return areaPokemonEncounters, nil
 }
