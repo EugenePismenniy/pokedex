@@ -59,6 +59,17 @@ func main() {
 	}
 }
 
+func commandPokedex(config *commandConfig, commandArgs []string) error {
+
+	fmt.Println("Your Pokedex:")
+
+	for pokemonName, _ := range config.pokemons {
+		fmt.Printf(" - %s\n", pokemonName)
+	}
+
+	return nil
+}
+
 func commandInspect(config *commandConfig, commandArgs []string) error {
 
 	if len(commandArgs) == 0 {
@@ -113,7 +124,7 @@ func commandCatch(config *commandConfig, commandArgs []string) error {
 
 	res := rand.Intn(int(float32(pokemon.BaseExperience) * float32(1.5)))
 	if res > pokemon.BaseExperience {
-		fmt.Printf("%s was caught!\n", pokemonName)
+		fmt.Printf("%s was caught!\nYou may now inspect it with the inspect command.\n", pokemonName)
 		config.pokemons[pokemonName] = pokemon
 	} else {
 		fmt.Printf("%s escaped!\n", pokemonName)
@@ -233,6 +244,11 @@ func getCommands() map[string]cliCommand {
 			name:        "inspect <pokemon_name>",
 			description: "Printing Pokemon info",
 			callback:    commandInspect,
+		},
+		"pokedex": {
+			name:        "pokedex",
+			description: "Printing a list of all the names of the Pokemon the user has caught",
+			callback:    commandPokedex,
 		},
 	}
 }
