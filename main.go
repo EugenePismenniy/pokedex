@@ -59,6 +59,38 @@ func main() {
 	}
 }
 
+func commandInspect(config *commandConfig, commandArgs []string) error {
+
+	if len(commandArgs) == 0 {
+		return fmt.Errorf("The pokemon name is requered")
+	}
+
+	pokemonName := commandArgs[0]
+
+	pokemon, exists := config.pokemons[pokemonName]
+
+	if !exists {
+		fmt.Println("you have not caught that pokemon")
+		return nil
+	}
+
+	fmt.Printf("Name: %s\n", pokemon.Name)
+	fmt.Printf("Height: %d\n", pokemon.Height)
+	fmt.Printf("Weight: %d\n", pokemon.Weight)
+
+	fmt.Println("Stats:")
+	for _, st := range pokemon.Stats {
+		fmt.Printf(" -%s: %d\n", st.Stat.Name, st.BaseStat)
+	}
+
+	fmt.Println("Types:")
+	for _, tp := range pokemon.Types {
+		fmt.Printf(" - %s\n", tp.Type.Name)
+	}
+
+	return nil
+}
+
 func commandCatch(config *commandConfig, commandArgs []string) error {
 
 	if len(commandArgs) == 0 {
@@ -196,6 +228,11 @@ func getCommands() map[string]cliCommand {
 			name:        "catch <pokemon_name>",
 			description: "Catching Pokemon",
 			callback:    commandCatch,
+		},
+		"inspect": {
+			name:        "inspect <pokemon_name>",
+			description: "Printing Pokemon info",
+			callback:    commandInspect,
 		},
 	}
 }
